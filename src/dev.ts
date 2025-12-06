@@ -1,83 +1,77 @@
-import { dirname, resolve } from "@discordx/importer";
-import chokidar from "chokidar";
-import { DIService, MetadataStorage } from "discordx";
+import { dirname, resolve } from '@discordx/importer';
+import chokidar from 'chokidar';
+import { DIService, MetadataStorage } from 'discordx';
 
-import { bot } from "./bot.js";
+import { bot } from './bot.js';
 
-// The following syntax should be used in the commonjs environment
-// const importPattern =  __dirname + "/{events,commands}/**/*.{ts,js}"
-
-// The following syntax should be used in the ECMAScript environment
 const importPattern = `${dirname(
-  import.meta.url,
+        import.meta.url
 )}/{events,commands}/**/*.{ts,js}`;
 
-/**
- * Import files
- *
- * (This is a work around for imports, if it is possible to delete cache from ESM, let me know.)
- *
- * @param src glob pattern
- */
 export async function LoadFiles(src: string): Promise<void> {
-  const files = await resolve(src);
-  await Promise.all(
-    files.map((file) => import(`${file}?version=${Date.now().toString()}`)),
-  );
+        const files = await resolve(src);
+        await Promise.all(
+                files.map(
+                        (file) =>
+                                import(
+                                        `${file}?version=${Date.now().toString()}`
+                                )
+                )
+        );
 }
 
-/**
- * Reload commands for discordx
- */
 async function Reload() {
-  console.log("> Reloading modules\n");
+        try {
+                console.log('> Reloading modules\n');
 
-  // Remove events
-  bot.removeEvents();
+                bot.removeEvents();
+                MetadataStorage.clear();
+                DIService.engine.clearAllServices();
 
-  // cleanup
-  MetadataStorage.clear();
-  DIService.engine.clearAllServices();
+                await LoadFiles(importPattern);
 
-  // reload files
-  await LoadFiles(importPattern);
+                await MetadataStorage.instance.build();
+                await bot.initApplicationCommands();
+                bot.initEvents();
 
-  // rebuild
-  await MetadataStorage.instance.build();
-  await bot.initApplicationCommands();
-  bot.initEvents();
-
-  console.log("> Reload success\n");
+                console.log('> Reload success\n');
+        } catch (error) {
+                console.error('> Reload failed:', error);
+        }
 }
 
-/**
- * Initialize
- */
 async function run() {
-  const watcher = chokidar.watch(importPattern);
+        const watcher = chokidar.watch(importPattern);
 
-  // Load commands
-  await LoadFiles(importPattern);
+        await LoadFiles(importPattern);
 
-  // Let's start the bot
-  if (!process.env.BOT_TOKEN) {
-    throw Error("Could not find BOT_TOKEN in your environment");
-  }
+        if (process.env.NODE_ENV !== 'production') {
+                await import('dotenv').then((d) => d.config());
+        }
 
-  // Log in with your bot token
-  await bot.login(process.env.BOT_TOKEN);
+        if (!process.env.BOT_TOKEN) {
+                throw Error('Could not find BOT_TOKEN in your environment');
+        }
 
-  // Hot Module reload
-  if (process.env.NODE_ENV !== "production") {
-    console.log(
-      "> Hot-Module-Reload enabled in development. Commands will automatically reload.",
-    );
+        await bot.login(process.env.BOT_TOKEN);
 
-    // Watch changed files using chikidar
-    watcher.on("add", () => void Reload());
-    watcher.on("change", () => void Reload());
-    watcher.on("unlink", () => void Reload());
-  }
+        if (process.env.NODE_ENV !== 'production') {
+                console.log(
+                        '> Hot-Module-Reload enabled in development. Commands will automatically reload.'
+                );
+
+                let reloadTimeout: NodeJS.Timeout;
+                const debounceReload = () => {
+                        clearTimeout(reloadTimeout);
+                        reloadTimeout = setTimeout(() => void Reload(), 500);
+                };
+
+                watcher.on('add', debounceReload);
+                watcher.on('change', debounceReload);
+                watcher.on('unlink', debounceReload);
+        }
 }
 
-void run();
+void (async () => {
+        await run();
+})();

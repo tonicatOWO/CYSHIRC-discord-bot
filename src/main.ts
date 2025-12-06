@@ -11,6 +11,10 @@ async function run() {
   await importx(`${dirname(import.meta.url)}/{events,commands}/**/*.{ts,js}`);
 
   // Let's start the bot
+  if (process.env.product !== "true") {
+    await import("dotenv").then((d) => d.config());
+  }
+
   if (!process.env.BOT_TOKEN) {
     throw Error("Could not find BOT_TOKEN in your environment");
   }
@@ -19,4 +23,6 @@ async function run() {
   await bot.login(process.env.BOT_TOKEN);
 }
 
-void run();
+void (async () => {
+  await run();
+})();
