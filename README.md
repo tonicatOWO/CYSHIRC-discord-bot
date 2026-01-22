@@ -38,7 +38,30 @@
 
 # 📖 Introduction
 
-A blank template with one command and one event, This is a useful template if you want to quickly spin up a project.
+A Discord bot template with student registration system using modal forms, Valibot validation, and Drizzle ORM with SQLite database.
+
+## ✨ New Features Added
+
+### Student Registration System
+- **Modal Forms**: Interactive forms for student registration
+- **Valibot Validation**: Type-safe form validation with detailed error messages
+- **Drizzle ORM**: SQLite database with proper schema management
+- **Complete CRUD Operations**: Register, update, view, and manage student data
+
+### Available Commands
+1. `/register` - Open registration form
+2. `/update` - Update student information
+3. `/profile` - View your student profile
+4. `/courses` - List available courses
+5. `/stats` - View statistics (admin)
+
+### Technology Stack
+- **Discord.js v14** with modal support
+- **DiscordX** for decorator-based command handling
+- **Valibot** for schema validation
+- **Drizzle ORM** for database operations
+- **SQLite** for local data storage
+- **TypeScript** for type safety
 
 # 🏗 Development
 
